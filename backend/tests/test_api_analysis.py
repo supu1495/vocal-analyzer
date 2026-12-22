@@ -515,6 +515,22 @@ def test_get_analysis_status_failure_returns_reason(client, db):
     assert "歌声を検出できませんでした" in body["detail"]
 
 
+def test_get_analysis_status_failure_too_few_notes_returns_detail(client, db):
+    # 声はあるが、ピッチの点を出せるほど測れる部分が無い（issue #21）
+    _register_and_login(client)
+    user = db.query(User).first()
+    save_task_owner("some-task-id", user.id)
+    save_failure_reason("some-task-id", "too_few_notes")
+    with patch("api.analysis.celery_app.AsyncResult") as mock_async_result:
+        mock_async_result.return_value.status = "FAILURE"
+        res = client.get("/api/v1/analysis/status/some-task-id")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "FAILURE"
+    assert body["reason"] == "too_few_notes"
+    assert "音程を測れる部分が短すぎました" in body["detail"]
+
+
 def test_get_analysis_status_failure_without_reason_returns_internal(client, db):
     # worker が強制終了されると理由が記録されないため、internal として返す
     _register_and_login(client)

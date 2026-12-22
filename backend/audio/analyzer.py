@@ -11,7 +11,7 @@ import numpy as np  # 周波数配列のフィルタリングと最小・最大�
 import librosa  # hz_to_midi・midi_to_note による周波数→ノート名変換に使用
 from librosa.onset import onset_detect  # 発声タイミング検出（librosa.onset.onset_detectの重複を避けるため個別import）
 
-from audio.errors import NO_VOICE, AnalysisError
+from audio.errors import NO_VOICE, TOO_FEW_NOTES, AnalysisError
 from audio.separator import VocalSeparator
 from audio.pitch import PitchDetector
 from audio.techniques import TechniqueDetector
@@ -110,6 +110,10 @@ class AudioAnalyzer:
 
             # ピッチ正確性とリズム感のスコアを計算
             pitch_accuracy = self.pitch_detector.calculate_accuracy(pitch_data, {})
+            # 声はあっても、音程を測れる部分が短すぎると点数を出せない
+            # 0点にすると「下手だった」と区別できないため、失敗にして理由を伝える
+            if pitch_accuracy is None:
+                raise AnalysisError(TOO_FEW_NOTES, "too few measurable pitch frames")
             rhythm_score = self._calculate_rhythm_score(
                 separated_tracks["vocals"], separated_tracks["sample_rate"]
             )

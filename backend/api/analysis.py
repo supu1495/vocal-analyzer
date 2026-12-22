@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 
-from audio.errors import INTERNAL, INVALID_FORMAT, NO_VOICE, TIMEOUT
+from audio.errors import INTERNAL, INVALID_FORMAT, NO_VOICE, TIMEOUT, TOO_FEW_NOTES
 from celery_app import celery_app
 from task_failures import get_failure_reason
 from tasks import analyze_audio_task
@@ -67,6 +67,7 @@ _JST = ZoneInfo("Asia/Tokyo")
 _FAILURE_MESSAGES = {
     INVALID_FORMAT: "音声ファイルを読み込めませんでした。別の形式で試してください。",
     NO_VOICE: "歌声を検出できませんでした。歌声が入った録音か確かめてください。",
+    TOO_FEW_NOTES: "音程を測れる部分が短すぎました。もう少し長く歌った録音で試してください。",
     TIMEOUT: "分析に時間がかかりすぎたため中止しました。短い録音で試してください。",
     INTERNAL: "分析中にエラーが発生しました。",
 }
@@ -156,7 +157,7 @@ def get_analysis_status(
 
     - task_id: アップロード時に返された task_id
     - 戻り値: status（PENDING / SUCCESS / FAILURE）と analysis_id（完了時のみ）
-    - 失敗時は reason（invalid_format / no_voice / timeout / internal）と、利用者向けの detail も返す
+    - 失敗時は reason（invalid_format / no_voice / too_few_notes / timeout / internal）と、利用者向けの detail も返す
     - 本人のタスクでなければ 404（他人のタスク・存在しないタスクを区別せず、存在を推測させない）
     """
     owner_id = get_task_owner(task_id)

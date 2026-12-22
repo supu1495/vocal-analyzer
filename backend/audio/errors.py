@@ -6,6 +6,7 @@ status API で利用者に理由を返すため、失敗をいくつかに分類
 # 失敗理由。status API の reason にそのまま入る
 INVALID_FORMAT = "invalid_format"  # 音声として読み込めない（ffmpeg / torchaudio が失敗）
 NO_VOICE = "no_voice"              # 歌声が検出できない（無音・伴奏だけなど）
+TOO_FEW_NOTES = "too_few_notes"    # 声はあるが、ピッチの点を出せるほど音程を測れる部分が無い（issue #21）
 TIMEOUT = "timeout"                # 時間制限（celery_app.py の task_soft_time_limit）を超えた
 INTERNAL = "internal"              # 上のどれにも当たらない（サーバー側の不具合）
 

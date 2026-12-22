@@ -104,6 +104,19 @@ def test_analyze_raises_no_voice_when_pitch_is_empty():
     assert exc_info.value.reason == NO_VOICE
 
 
+def test_analyze_raises_too_few_notes_when_pitch_cannot_be_measured():
+    """声はあるが、ピッチの点を出せるほど測れる部分が無いときは失敗にする（issue #21）"""
+    from audio.errors import TOO_FEW_NOTES  # 修正後に足す失敗理由
+
+    analyzer = _analyzer_with_pitch([0.9] * 50)
+    analyzer.pitch_detector.calculate_accuracy.return_value = None
+
+    with pytest.raises(AnalysisError) as exc_info:
+        analyzer.analyze("dummy.wav")
+
+    assert exc_info.value.reason == TOO_FEW_NOTES
+
+
 # ── tasks.py ──────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize(
